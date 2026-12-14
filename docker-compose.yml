@@ -1,0 +1,27 @@
+# Roda a IMAGEM DE PRODUÇÃO localmente, apontando para o Supabase local.
+# O banco/auth de desenvolvimento vêm do Supabase CLI (`npx supabase start`), que já usa Docker.
+# No dia a dia use `npm run dev`; isto aqui serve para testar a imagem antes do deploy.
+#
+#   npx supabase start && npm run db:migrate
+#   docker compose --env-file .env.local up --build
+#
+# Limite conhecido: dentro do container, 127.0.0.1 é o próprio container. As páginas e o
+# health funcionam, mas chamadas do SERVIDOR ao Supabase Auth local (login) não alcançam o host.
+# Para testar login, use `npm run build && npm start` fora do Docker.
+services:
+  app:
+    build:
+      context: .
+      args:
+        # O navegador acessa o Supabase pelo host, então a URL pública é localhost.
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-http://127.0.0.1:54321}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:?defina no .env.local}
+        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+    environment:
+      # De dentro do container, o Postgres do host é host.docker.internal.
+      DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+      LOG_LEVEL: info
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

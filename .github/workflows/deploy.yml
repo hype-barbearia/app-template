@@ -1,0 +1,89 @@
+# Deploy MANUAL (GitHub Free em repositório privado não tem regras de aprovação de Environment).
+# A aprovação é: só quem tem permissão de escrita dispara, precisa digitar o nome do
+# ambiente para confirmar, e os checks do CI precisam estar verdes no commit.
+#
+# Segredos necessários (Settings → Secrets and variables → Actions):
+#   STAGING_DATABASE_URL, PRODUCTION_DATABASE_URL  (conexão DIRETA/sessão, porta 5432, para migrations)
+#   + os segredos do alvo de deploy escolhido para o projeto.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente
+        type: choice
+        options: [staging, production]
+        required: true
+      confirm:
+        description: Digite o nome do ambiente para confirmar
+        type: string
+        required: true
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  gate:
+    name: Confirmação e checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirmação digitada
+        if: ${{ inputs.confirm != inputs.environment }}
+        run: |
+          echo "::error::Confirmação não confere. Digite exatamente '${{ inputs.environment }}'."
+          exit 1
+      - name: Produção só a partir da main
+        if: ${{ inputs.environment == 'production' && github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::Deploy de produção só a partir da branch main."
+          exit 1
+      - name: CI verde neste commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions") | select(.name != "Confirmação e checks") | select(.conclusion != "success" and .conclusion != "skipped")] | length')
+          total=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions") | select(.name != "Confirmação e checks")] | length')
+          echo "checks: $total, falhando ou pendentes: $failed"
+          if [ "$total" -eq 0 ] || [ "$failed" -ne 0 ]; then
+            echo "::error::O CI precisa estar verde neste commit antes do deploy."
+            exit 1
+          fi
+
+  migrate:
+    name: Migrations (${{ inputs.environment }})
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: drizzle-kit migrate
+        env:
+          DATABASE_URL: ${{ inputs.environment == 'production' && secrets.PRODUCTION_DATABASE_URL || secrets.STAGING_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::Segredo de banco não configurado."; exit 1; fi
+          npm run db:migrate
+
+  deploy:
+    name: Deploy (${{ inputs.environment }})
+    needs: migrate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # O alvo de deploy é decidido em cada projeto (Vercel, Cloudflare, VPS com Docker...).
+      # Substitua este passo pelo deploy real e remova o erro.
+      - name: Alvo de deploy não configurado
+        run: |
+          echo "::error::Configure o alvo de deploy neste workflow (veja docs/infraestrutura no Engineering OS)."
+          exit 1

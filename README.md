@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nome do app
 
-## Getting Started
+> Uma frase dizendo o que o app faz e para quem.
 
-First, run the development server:
+Criado a partir do `app-template` do Engineering OS: Next.js 16 + TypeScript + Supabase
+(Postgres, Auth, RLS) + Drizzle + Tailwind/shadcn + Vitest + Playwright.
+
+## Requisitos
+
+- Node 24 (`nvm use`)
+- Docker Desktop (para o Supabase local)
+- Supabase CLI (`brew install supabase/tap/supabase`)
+
+## Primeira vez
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+cp .env.example .env.local
+npx supabase start            # mostra as chaves locais
+# copie "Publishable key" e "Secret key" para .env.local
+npm run db:migrate
+npm run db:seed               # usuário demo@exemplo.local / demo-senha-123
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Dia a dia
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Comando                    | O que faz                                                |
+| -------------------------- | -------------------------------------------------------- |
+| `npm run dev`              | servidor de desenvolvimento                              |
+| `npm run check`            | lint + tipos + formatação + testes unitários             |
+| `npm run test:integration` | testes contra o banco local (inclui isolamento RLS)      |
+| `npm run test:e2e`         | Playwright + axe (acessibilidade)                        |
+| `npm run db:generate`      | gera migration a partir do schema em `src/lib/db/schema` |
+| `npm run db:migrate`       | aplica migrations                                        |
+| `npm run db:studio`        | navegador do banco                                       |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Ambientes
 
-## Learn More
+| Ambiente | Banco                        | Como chega lá                                                                  |
+| -------- | ---------------------------- | ------------------------------------------------------------------------------ |
+| dev      | Supabase local (Docker)      | `npx supabase start`                                                           |
+| staging  | projeto Supabase de staging  | Actions → Deploy → `staging`                                                   |
+| produção | projeto Supabase de produção | Actions → Deploy → `production` (só da `main`, CI verde, confirmação digitada) |
 
-To learn more about Next.js, take a look at the following resources:
+Segredos do deploy ficam em _Settings → Secrets and variables → Actions_:
+`STAGING_DATABASE_URL`, `PRODUCTION_DATABASE_URL` e os do alvo de deploy.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documentação
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `docs/produto.md`: o problema, os usuários e as regras de negócio
+- `docs/arquitetura.md`: como o código está organizado e por quê
+- `docs/seguranca.md`: modelo de ameaças e controles
+- `docs/adr/`: decisões de arquitetura registradas

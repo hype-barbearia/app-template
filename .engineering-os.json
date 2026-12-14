@@ -1,0 +1,5 @@
+{
+  "$comment": "Marca este projeto como seguidor do Engineering OS: os hooks do Claude Code formatam, verificam lint e typecheck aqui.",
+  "engineeringOs": "1.0.0",
+  "template": "app-template"
+}
