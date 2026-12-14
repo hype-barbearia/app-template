@@ -5,6 +5,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Majors travados por ADR-0002: tipos do Node acompanham o runtime (Node 24) e o
+      # TypeScript fica na 5.x até o typescript-eslint suportar o 7. Mudar via novo ADR.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       # Atualizações menores/patch juntas num PR; majors separados (exigem leitura do changelog).
       minor-and-patch:
