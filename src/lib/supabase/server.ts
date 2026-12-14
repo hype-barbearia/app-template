@@ -1,5 +1,6 @@
 import "server-only"
 import { createServerClient } from "@supabase/ssr"
+import { io } from "next/cache"
 import { cookies } from "next/headers"
 
 import { clientEnv } from "@/lib/env/client"
@@ -10,6 +11,10 @@ import { clientEnv } from "@/lib/env/client"
  */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies()
+  // O cliente Supabase lê o relógio (expiração do JWT) ao ser criado e no getClaims().
+  // io() marca o ponto como dinâmico; sem isso o prerender com cookies
+  // (partialPrefetching) acusa Date.now() instável. Em requisição real resolve na hora.
+  await io()
   const env = clientEnv()
 
   return createServerClient(

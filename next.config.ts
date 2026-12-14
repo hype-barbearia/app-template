@@ -26,13 +26,14 @@ const nextConfig: NextConfig = {
   // Standalone só na imagem Docker (o Dockerfile define BUILD_STANDALONE=1); `next start` não usa.
   output: process.env.BUILD_STANDALONE === "1" ? "standalone" : undefined,
   poweredByHeader: false,
+  // Em dev o Next loga os argumentos de cada Server Action no terminal, senhas incluídas.
+  logging: { serverFunctions: false },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
       },
     },
   },
