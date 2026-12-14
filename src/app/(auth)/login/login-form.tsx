@@ -18,7 +18,11 @@ export function LoginForm() {
   const [pending, startTransition] = useTransition()
   const [errors, setErrors] = useState<Record<string, string[]>>({})
 
-  function onSubmit(formData: FormData) {
+  // onSubmit em vez de <form action>: a action do React limpa o formulário ao terminar,
+  // e depois de um erro o usuário teria que redigitar o e-mail.
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
     const input = {
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
@@ -38,7 +42,7 @@ export function LoginForm() {
   }
 
   return (
-    <form action={onSubmit} noValidate>
+    <form onSubmit={onSubmit} noValidate>
       <FieldGroup>
         <Field data-invalid={Boolean(errors.email)}>
           <FieldLabel htmlFor="email">E-mail</FieldLabel>

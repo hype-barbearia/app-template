@@ -32,6 +32,7 @@ export default defineConfig({
           // Um banco compartilhado: arquivos em série evitam interferência.
           fileParallelism: false,
           testTimeout: 30_000,
+          setupFiles: ["tests/setup-integration-env.ts"],
         },
       },
     ],
